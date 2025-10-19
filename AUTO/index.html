@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUTO | Data Exchange</title>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <style>
+        /* --- Sleek & Techy Dark Theme V2 --- */
+        :root {
+            --primary-color: #00bcd4; /* Cyan/Teal for highlight */
+            --bg-dark: #121212; /* Deep background */
+            --bg-card: #1f1f1f; /* Lighter layer */
+            --text-light: #e0e0e0;
+            --text-dim: #9e9e9e;
+            --border-color: #333;
+            --shadow-color: rgba(0, 188, 212, 0.2); /* Cyan glow */
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 40px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 20px var(--shadow-color);
+            transition: all 0.3s ease-in-out;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: var(--primary-color);
+            margin: 0;
+            font-weight: 700;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+        }
+
+        .subtitle {
+            font-size: 0.9em;
+            color: var(--text-dim);
+            margin-top: 5px;
+            letter-spacing: 1px;
+        }
+
+        /* Input Field Styling */
+        .input-group {
+            margin-bottom: 30px;
+        }
+
+        #beneficiaryNumber {
+            width: 100%;
+            padding: 15px 20px;
+            border: 1px solid var(--border-color);
+            background: #252525;
+            color: var(--text-light);
+            border-radius: 8px;
+            font-size: 17px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        #beneficiaryNumber:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.5);
+            outline: none;
+        }
+
+        /* Package Grid */
+        #packagesGrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .package-card {
+            background-color: #1e1e1e;
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Subtle Inner Shadow/Border effect */
+        .package-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .package-card:hover {
+            transform: scale(1.03);
+            border-color: var(--primary-color);
+            box-shadow: 0 5px 15px var(--shadow-color);
+        }
+
+        .package-card.selected {
+            border: 3px solid var(--primary-color);
+            box-shadow: 0 0 20px var(--shadow-color);
+        }
+
+        .package-card h2 {
+            font-size: 2.2em;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .package-card .network {
+            font-size: 0.9em;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .package-card .price {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        .buy-button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            background-color: var(--primary-color);
+            color: var(--bg-dark);
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        .buy-button:disabled {
+            background-color: #3e3e3e;
+            color: #777;
+            cursor: not-allowed;
+        }
+
+        .buy-button:not(:disabled):hover {
+            background-color: #00a4b8;
+            transform: translateY(-2px);
+        }
+
+        .loading-text {
+            color: var(--text-dim);
+            grid-column: 1 / -1;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>A U T O</h1>
+            <p class="subtitle">Seamless Data Exchange Platform | Managed by WirelexTechs</p>
+        </header>
+
+        <div class="input-group">
+            <input type="tel" id="beneficiaryNumber" placeholder="Enter Beneficiary Phone Number (e.g., 054xxxxxxx)" required>
+        </div>
+
+        <div id="packagesGrid">
+            <p id="loadingMessage" class="loading-text">Loading available data packages...</p>
+        </div>
+
+        <button class="buy-button" id="buyButton" disabled>SELECT PACKAGE AND ENTER NUMBER TO PROCEED</button>
+    </div>
+
+    <script>
+        const BUY_BUTTON = document.getElementById('buyButton');
+        const PACKAGES_GRID = document.getElementById('packagesGrid');
+        const BENEFICIARY_INPUT = document.getElementById('beneficiaryNumber');
+        const LOADING_MESSAGE = document.getElementById('loadingMessage');
+        // PAYSTACK_PUBLIC_KEY will be filled at runtime from the server (/config).
+        // Fetch it on load so we don't hard-code the public key in the HTML.
+        let PAYSTACK_PUBLIC_KEY = '';
+
+        async function loadConfig() {
+            try {
+                const res = await fetch('/config');
+                if (!res.ok) throw new Error('Config fetch failed');
+                const cfg = await res.json();
+                PAYSTACK_PUBLIC_KEY = cfg.paystackPublicKey || '';
+                if (!PAYSTACK_PUBLIC_KEY) {
+                    console.error('Paystack public key not configured on server. Set PAYSTACK_PUBLIC_KEY in your environment.');
+                }
+            } catch (err) {
+                console.error('Failed to load config:', err);
+            }
+        }
+
+        let selectedPackage = null;
+        let packagesData = [];
+
+        function updateBuyButton() {
+            const isValidNumber = BENEFICIARY_INPUT.value.trim().length >= 9;
+            const isPackageSelected = selectedPackage !== null;
+
+            if (isPackageSelected && isValidNumber) {
+                BUY_BUTTON.disabled = false;
+                BUY_BUTTON.textContent = `PAY GHS ${selectedPackage.price_ghs.toFixed(2)} for ${selectedPackage.network} ${selectedPackage.volume_mb/1024} GB`;
+            } else if (isPackageSelected) {
+                BUY_BUTTON.disabled = true;
+                BUY_BUTTON.textContent = 'ENTER BENEFICIARY NUMBER';
+            } else {
+                BUY_BUTTON.disabled = true;
+                BUY_BUTTON.textContent = 'SELECT PACKAGE AND ENTER NUMBER TO PROCEED';
+            }
+        }
+
+        function renderPackages(packages) {
+            PACKAGES_GRID.innerHTML = '';
+            if (packages.length === 0) {
+                PACKAGES_GRID.innerHTML = '<p class="loading-text">No active packages found. Please check the Admin Dashboard.</p>';
+                return;
+            }
+
+            packages.forEach(pkg => {
+                const card = document.createElement('div');
+                card.className = 'package-card';
+                card.dataset.network = pkg.network;
+                card.dataset.volume = pkg.volume_mb;
+
+                const gbVolume = (pkg.volume_mb / 1024).toFixed(1);
+
+                card.innerHTML = `
+                    <h2>${gbVolume} GB</h2>
+                    <p class="network">${pkg.network}</p>
+                    <p class="price">GHS ${pkg.price_ghs.toFixed(2)}</p>
+                `;
+
+                card.addEventListener('click', () => selectPackage(card, pkg));
+                PACKAGES_GRID.appendChild(card);
+            });
+        }
+
+        function selectPackage(card, pkg) {
+            document.querySelectorAll('.package-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            selectedPackage = pkg;
+            updateBuyButton();
+        }
+
+        function handleBuy() {
+            if (BUY_BUTTON.disabled) return;
+
+            const beneficiaryNumber = BENEFICIARY_INPUT.value.trim();
+
+            if (!PAYSTACK_PUBLIC_KEY) {
+                alert('Payment is not configured. Please contact support.');
+                return;
+            }
+
+            // 1. Initiate transaction with the backend (index.js)
+            fetch('/initialize', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    beneficiaryNumber: beneficiaryNumber,
+                    selectedPackage: {
+                        network: selectedPackage.network,
+                        volume_mb: selectedPackage.volume_mb
+                    }
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 2. Open Paystack Checkout
+                    const handler = Paystack.inline({
+                        key: PAYSTACK_PUBLIC_KEY, 
+                        email: "customer@example.com", 
+                        amount: selectedPackage.price_pesewas, 
+                        ref: data.data.reference,
+                        currency: 'GHS', 
+                        metadata: {
+                            custom_fields: [{ 
+                                display_name: "Beneficiary", 
+                                variable_name: "beneficiary", 
+                                value: beneficiaryNumber 
+                            }]
+                        },
+                        onClose: function(){
+                            console.log('Payment window closed by user.');
+                        },
+                        callback: function(response){
+                            const reference = response.reference;
+                            // 3. Redirect to your server's /verify endpoint after success
+                            window.location.href = `/verify/${reference}`; 
+                        }
+                    });
+                    handler.openIframe();
+
+                } else {
+                    alert('Error initiating payment: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Network or Server Error:', error);
+                alert('An unexpected error occurred. Check network connection or server status.');
+            });
+        }
+
+        function initPackages() {
+            fetch('/packages')
+                .then(response => response.json())
+                .then(data => {
+                    packagesData = data;
+                    renderPackages(packagesData);
+                })
+                .catch(error => {
+                    console.error('Failed to fetch packages:', error);
+                    LOADING_MESSAGE.textContent = 'Failed to load packages. Please check the server.';
+                });
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            loadConfig(); // load Paystack public key
+            initPackages();
+        });
+        BUY_BUTTON.addEventListener('click', handleBuy);
+        BENEFICIARY_INPUT.addEventListener('input', updateBuyButton);
+    </script>
+</body>
+</html>
